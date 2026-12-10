@@ -1,3 +1,4 @@
+
 from typing import Literal
 
 from pydantic import Field, SecretStr
@@ -22,6 +23,21 @@ class Settings(BaseSettings):
     postgres_port: int = 5432
 
     redis_url: str = "redis://127.0.0.1:6379/0"
+
+    jwt_secret_key: SecretStr = Field(
+        validation_alias="LOCALSEO_JWT_SECRET_KEY",
+        min_length=32,
+    )
+    jwt_algorithm: Literal["HS256"] = Field(
+        default="HS256",
+        validation_alias="LOCALSEO_JWT_ALGORITHM",
+    )
+    access_token_expire_minutes: int = Field(
+        default=30,
+        ge=1,
+        le=1440,
+        validation_alias="LOCALSEO_ACCESS_TOKEN_EXPIRE_MINUTES",
+    )
 
     model_config = SettingsConfigDict(
         env_file=".env",

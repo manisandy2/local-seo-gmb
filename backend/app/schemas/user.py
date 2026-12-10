@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
-
+from typing import Literal
 
 class UserRegister(BaseModel):
     email: EmailStr
@@ -36,3 +36,10 @@ class UserLogin(BaseModel):
         min_length=1,
         max_length=128,
     )
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_in: int
+    user: UserResponse

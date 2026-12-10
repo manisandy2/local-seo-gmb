@@ -1,5 +1,7 @@
 from uuid import uuid4
 
+from app.core.tokens import decode_access_token
+
 
 def test_login_success(client):
     email = f"login-{uuid4().hex}@example.com"
@@ -24,10 +26,23 @@ def test_login_success(client):
     )
 
     assert response.status_code == 200
-    assert response.json()["email"] == email
 
-    assert "password" not in response.json()
-    assert "hashed_password" not in response.json()
+    data = response.json()
+
+    assert data["access_token"]
+    assert data["token_type"] == "bearer"
+    assert data["expires_in"] == 1800
+
+    assert data["user"]["email"] == email
+    assert data["user"]["full_name"] == "Login Test"
+
+    assert "password" not in data["user"]
+    assert "hashed_password" not in data["user"]
+
+    token_payload = decode_access_token(data["access_token"])
+
+    assert token_payload["sub"] == str(registration.json()["id"])
+    assert token_payload["type"] == "access"
 
 
 def test_login_wrong_password(client):
