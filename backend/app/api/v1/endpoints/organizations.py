@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.errors import AppException
 from app.db.dependencies import get_db
 from app.models.organization import Organization
 from app.schemas.organization import (
@@ -30,9 +31,10 @@ def create_organization(
     )
 
     if existing:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Organization slug already exists",
+        raise AppException(
+            status_code=409,
+            code="organization_slug_conflict",
+            message="Organization slug already exists",
         )
 
     organization = Organization(
@@ -47,9 +49,10 @@ def create_organization(
         db.refresh(organization)
     except IntegrityError:
         db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Organization slug already exists",
+        raise AppException(
+            status_code=409,
+            code="organization_slug_conflict",
+            message="Organization slug already exists",
         ) from None
 
     return organization

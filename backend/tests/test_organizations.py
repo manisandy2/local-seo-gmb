@@ -45,6 +45,7 @@ def test_duplicate_organization_slug(client):
 
     assert first.status_code == 201
     assert second.status_code == 409
+    assert second.json()["error"]["code"] == "organization_slug_conflict"
 
 
 def test_invalid_organization_slug(client):
