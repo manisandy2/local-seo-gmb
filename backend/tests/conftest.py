@@ -8,7 +8,7 @@ from app.main import app
 
 
 @pytest.fixture
-def client():
+def db_session():
     connection = engine.connect()
     transaction = connection.begin()
 
@@ -21,11 +21,18 @@ def client():
 
     db = TestingSessionLocal()
 
+    try:
+        yield db
+    finally:
+        db.close()
+        transaction.rollback()
+        connection.close()
+
+
+@pytest.fixture
+def client(db_session):
     def override_get_db():
-        try:
-            yield db
-        finally:
-            pass
+        yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
 
@@ -34,6 +41,3 @@ def client():
             yield test_client
     finally:
         app.dependency_overrides.clear()
-        db.close()
-        transaction.rollback()
-        connection.close()
