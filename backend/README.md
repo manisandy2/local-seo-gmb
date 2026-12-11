@@ -2,6 +2,8 @@
 
 FastAPI backend for the LocalSEO AI multi-tenant Local SEO SaaS platform.
 
+The backend provides authentication, organization management, role-based access control, tenant isolation, database management, background task infrastructure, and API services.
+
 ## 1. Technology Stack
 
 - Python 3.10+
@@ -12,9 +14,12 @@ FastAPI backend for the LocalSEO AI multi-tenant Local SEO SaaS platform.
 - PostgreSQL 16
 - Alembic
 - Redis
+- Celery
 - Pytest
 - HTTPX
 - Ruff
+- Argon2 password hashing
+- JWT authentication
 
 ## 2. Project Structure
 
@@ -44,61 +49,95 @@ backend/
 
 ## 3. Installation
 
+Navigate to the backend directory:
+
+```bash
+cd ~/localseo-ai/backend
+```
+
 Create and activate the virtual environment:
 
-    python3 -m venv .venv
-    source .venv/bin/activate
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
 
 Install dependencies:
 
-    pip install -r requirements.txt
+```bash
+pip install -r requirements.txt
+```
 
 Create `.env` using `.env.example` as a reference.
+
 Never commit `.env` or expose database credentials.
 
 ## 4. Environment Variables
 
-Required:
-- POSTGRES_DB
-- POSTGRES_USER
-- POSTGRES_PASSWORD
+Required database configuration:
 
-Optional:
-- LOCALSEO_APP_NAME
-- LOCALSEO_ENVIRONMENT
-- LOCALSEO_API_V1_PREFIX
+- `POSTGRES_DB`
+- `POSTGRES_USER`
+- `POSTGRES_PASSWORD`
+
+Other application settings:
+
+- `LOCALSEO_APP_NAME`
+- `LOCALSEO_ENVIRONMENT`
+- `LOCALSEO_API_V1_PREFIX`
 
 Database defaults:
-- Host: 127.0.0.1
-- Port: 5432
 
-## 5. PostgreSQL
+- Host: `127.0.0.1`
+- Port: `5432`
+
+Authentication and security secrets must be configured through the application's environment settings.
+
+Never expose JWT secrets, database passwords, or Google OAuth credentials.
+
+## 5. PostgreSQL and Redis
 
 Start PostgreSQL:
 
-    docker compose up -d db
+```bash
+docker compose up -d db
+```
 
-Check status:
+Check container status:
 
-    docker compose ps
+```bash
+docker compose ps
+```
 
 Stop PostgreSQL without deleting its data:
 
-    docker compose stop db
+```bash
+docker compose stop db
+```
+
+Redis is used for caching and background task infrastructure.
+
+Celery is configured to execute background tasks using Redis.
 
 ## 6. Database Migrations
 
 Check the current migration:
 
-    alembic current
+```bash
+alembic current
+```
 
 Generate a migration after changing SQLAlchemy models:
 
-    alembic revision --autogenerate -m "describe your change"
+```bash
+alembic revision --autogenerate -m "describe your change"
+```
 
 Apply migrations:
 
-    alembic upgrade head
+```bash
+alembic upgrade head
+```
 
 PostgreSQL must be running before executing migration commands.
 
@@ -106,82 +145,199 @@ PostgreSQL must be running before executing migration commands.
 
 Start the development server:
 
-    uvicorn app.main:app --reload --port 8000
+```bash
+uvicorn app.main:app --reload --port 8000
+```
 
 API URL: http://localhost:8000
 
 Swagger documentation: http://localhost:8000/docs
 
-## 8. Implemented API Endpoints
+## 8. Implemented API Foundation
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | / | API welcome response |
-| GET | /api/v1/health | Health check |
-| POST | /api/v1/organizations | Create organization |
+| GET | `/` | API welcome response |
+| GET | `/api/v1/health` | Application health check |
+| POST | `/api/v1/organizations` | Create organization |
 
-### Organization creation example
+Organization creation example:
 
-    {
-      "name": "DJ Solution",
-      "slug": "dj-solution"
-    }
+```json
+{
+  "name": "DJ Solution",
+  "slug": "dj-solution"
+}
+```
 
 Responses:
-- 201: Organization created.
-- 409: Organization slug already exists.
-- 422: Request validation failed.
 
-## 9. Automated Testing
+- `201`: Organization created.
+- `409`: Organization slug already exists.
+- `422`: Request validation failed.
 
-Run tests:
+Authentication, user, organization membership, and authorization APIs are implemented as part of Phase 3. Refer to Swagger documentation for the current endpoint definitions.
 
-    pytest -v
+## 9. Authentication and Authorization
+
+Implemented in Phase 3.
+
+### Authentication
+
+- User registration
+- User login
+- Argon2 password hashing
+- JWT access token authentication
+- Refresh token rotation
+- Refresh token revocation
+- Authentication dependencies
+- Current-user endpoint
+
+### Multi-tenancy
+
+- Organization model
+- Organization membership model
+- Organization membership management
+- Tenant-level authorization
+- Member management
+- Ownership transfer
+
+### Role-Based Access Control
+
+Supported roles:
+
+| Role | Purpose |
+|---|---|
+| Owner | Organization ownership |
+| Admin | Organization administration |
+| Member | Organization membership |
+| Viewer | Read-oriented access |
+
+## 10. Background Processing
+
+Redis and Celery infrastructure is implemented.
+
+- Redis connectivity and health verification
+- Celery application configuration
+- Background health task
+- Task execution verification
+
+Future background processing will support Google Business Profile synchronization, review processing, analytics, and other scheduled operations.
+
+## 11. Automated Testing
+
+Run backend tests:
+
+```bash
+pytest -v
+```
 
 Run lint checks:
 
-    ruff check app tests
+```bash
+ruff check app tests
+```
 
-## 10. Current Implementation
+Run Python compilation validation:
 
-- FastAPI application foundation
-- Versioned API router
-- Environment-based configuration
-- PostgreSQL connection
-- SQLAlchemy declarative base and session
-- Alembic migration setup
-- Organization database model
-- Organization creation endpoint
-- Health check endpoint
-- Automated API tests
+```bash
+python -m compileall -q app
+```
 
-## 11. Planned Features
+## 12. Security
 
-- Authentication and authorization
-- Multi-tenant access control
-- Google Business Profile integration
-- Business and location management
+- Keep credentials in environment variables.
+- Never commit `.env`.
+- Use Argon2 password hashing.
+- Protect JWT signing secrets.
+- Store refresh tokens securely.
+- Protect Google OAuth credentials.
+- Encrypt stored Google OAuth refresh tokens.
+- Enforce tenant-level authorization.
+- Validate organization membership and roles.
+- Require authorization before publishing content or modifying business profiles.
+
+## 13. Development Status
+
+| Phase | Description | Status |
+|---|---|---|
+| Phase 0 | Foundation and Requirements | Completed |
+| Phase 1 | Frontend Foundation | Completed |
+| Phase 2 | Backend Foundation | Completed |
+| Phase 3 | Authentication and Multi-tenancy | Completed |
+| Phase 4 | Google Business Profile Integration | Planned |
+
+### Latest Backend Validation
+
+- Pytest: 153 passed
+- Ruff: All checks passed
+- Python compileall: Passed
+- Alembic migration: Applied successfully
+- Latest migration revision: `6c625aebf766`
+- Git working tree: Clean at last verification
+
+## 14. Upcoming Development
+
+### Phase 4 — Google Business Profile Integration
+
+Planned features:
+
+- Google Cloud project and API access verification
+- Google OAuth 2.0 integration
+- Secure token storage and refresh
+- Google account discovery
+- Business location discovery
+- Organization-to-Google account connection
+- Business information synchronization
+- API quota and retry handling
+- Synchronization status and logs
+
+Only officially supported Google Business Profile APIs will be used. Live integration depends on Google API access approval and quota availability.
+
+### Future Features
+
+- Business and services management
 - Review management
 - Google Business Profile posts
 - AI content generation
 - Local SEO auditing
 - Rank tracking
 - Competitor analysis
-- Redis caching
-- Background task processing
 - Analytics and reporting
+- Automation and billing
 
-## 12. Security
+## 15. Project Documentation
 
-- Keep credentials in environment variables.
-- Never commit `.env`.
-- Protect Google OAuth credentials.
-- Encrypt stored OAuth refresh tokens.
-- Enforce tenant-level authorization.
-- Require authorization before publishing content or modifying business profiles.
+Refer to the root `docs/` directory for:
 
-## 13. Development Status
+- Master roadmap
+- Product requirements
+- Technical architecture
+- Database design
+- API documentation
+- Google API integration
+- AI architecture
+- Security and compliance
+- Testing strategy
+- Deployment guide
+- Development progress
+- Phase 3 authentication documentation
+- Phase 4 Google Business Profile integration plan
 
-Phase 2 — FastAPI Backend Foundation is under development.
+## 16. Git Repository
 
-Authentication, tenant authorization, and Google Business Profile integration are not yet implemented.
+Repository:
+
+https://github.com/manisandy2/local-seo-gmb.git
+
+Main development branch: `main`
+
+Latest documentation commit: `2a25f80`
+
+---
+
+**Project:** LocalSEO AI
+**Component:** Backend
+**Framework:** FastAPI
+**Current Development Phase:** Phase 4 — Google Business Profile Integration
+**Last Updated:** 2026-12-11
