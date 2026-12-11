@@ -39,6 +39,28 @@ class Settings(BaseSettings):
         validation_alias="LOCALSEO_ACCESS_TOKEN_EXPIRE_MINUTES",
     )
 
+
+    refresh_token_expire_days: int = Field(
+        default=7,
+        ge=1,
+        le=90,
+        validation_alias="LOCALSEO_REFRESH_TOKEN_EXPIRE_DAYS",
+    )
+
+
+    refresh_cookie_name: str = Field(
+        default="localseo_refresh",
+        validation_alias="LOCALSEO_REFRESH_COOKIE_NAME",
+    )
+    refresh_cookie_secure: bool = Field(
+        default=False,
+        validation_alias="LOCALSEO_REFRESH_COOKIE_SECURE",
+    )
+    refresh_cookie_samesite: Literal["lax", "strict", "none"] = Field(
+        default="lax",
+        validation_alias="LOCALSEO_REFRESH_COOKIE_SAMESITE",
+    )
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

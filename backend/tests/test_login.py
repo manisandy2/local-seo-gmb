@@ -26,6 +26,16 @@ def test_login_success(client):
     )
 
     assert response.status_code == 200
+    cookie = response.headers.get("set-cookie", "")
+
+    assert "localseo_refresh=" in cookie
+    assert "httponly" in cookie.lower()
+    assert "samesite=lax" in cookie.lower()
+    assert "max-age=604800" in cookie.lower()
+    assert "path=/api/v1/auth" in cookie.lower()
+    assert "secure" not in cookie.lower()
+
+    assert "refresh_token" not in response.json()
 
     data = response.json()
 
